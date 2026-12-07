@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.local
+# Credenciales de Google Cloud (cuenta de servicio): nunca subirlas
+backend/credenciales/
+*.log
+.DS_Store

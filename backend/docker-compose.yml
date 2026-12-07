@@ -1,0 +1,23 @@
+# PostgreSQL para desarrollo.
+# Se expone en el puerto 5434 para no chocar con el PostgreSQL instalado en la PC (que usa 5433).
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: tutor-ia-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: tutor
+      POSTGRES_DB: tutor_ia
+    ports:
+      - '5434:5432'
+    volumes:
+      - tutor_ia_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U tutor -d tutor_ia']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tutor_ia_data:
