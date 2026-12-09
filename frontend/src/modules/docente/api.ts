@@ -19,11 +19,19 @@ export function useDificultadesAula(aulaId: number) {
   })
 }
 
-/** CU25: descarga el CSV del aula. */
-export async function descargarCsvAula(aulaId: number) {
-  const csv = await api.get<string>(`/docente/aulas/${aulaId}/exportar`)
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const enlace = Object.assign(document.createElement('a'), { href: url, download: `aula-${aulaId}.csv` })
+/** CU25: descarga el reporte del aula en Excel (.xlsx). */
+export async function descargarReporteExcel(aulaId: number, nombreAula: string) {
+  const archivo = await api.blob(`/docente/aulas/${aulaId}/reporte-excel`)
+  const slug =
+    nombreAula
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'aula'
+  const fecha = new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD
+  const url = URL.createObjectURL(archivo)
+  const enlace = Object.assign(document.createElement('a'), { href: url, download: `reporte-${slug}-${fecha}.xlsx` })
   enlace.click()
-  URL.revokeObjectURL(url)
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

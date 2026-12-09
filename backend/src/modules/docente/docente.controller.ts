@@ -1,4 +1,4 @@
-import { Controller, Get, Header, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Header, Param, ParseIntPipe, StreamableFile } from '@nestjs/common';
 import { Roles, UsuarioActual, type UsuarioSesion } from '../../common/decorators/index.js';
 import { Rol } from '../../common/enums/index.js';
 import { DocenteService } from './docente.service.js';
@@ -21,7 +21,18 @@ export class DocenteController {
     return this.docente.dificultadesAula(u.id, aulaId);
   }
 
-  /** CU25 */
+  /** CU25: reporte formal en Excel (resumen, estudiantes, temas, errores, detalle y notas). */
+  @Get('reporte-excel')
+  async reporteExcel(@UsuarioActual() u: UsuarioSesion, @Param('aulaId', ParseIntPipe) aulaId: number) {
+    const { archivo, nombre } = await this.docente.reporteExcel(u.id, aulaId);
+    return new StreamableFile(archivo, {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      disposition: `attachment; filename="${nombre}"`,
+      length: archivo.length,
+    });
+  }
+
+  /** CU25 (formato simple): CSV con el resumen por estudiante. */
   @Get('exportar')
   @Header('Content-Type', 'text/csv; charset=utf-8')
   @Header('Content-Disposition', 'attachment; filename="resumen-aula.csv"')

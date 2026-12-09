@@ -75,6 +75,24 @@ export class EjecutorJavaService implements OnModuleInit {
     }
   }
 
+  /** Docker responde y la imagen de Java ya está descargada. */
+  async estaDisponible(): Promise<boolean> {
+    return (await this.docker(['image', 'inspect', this.imagen], '', 5_000)).codigoSalida === 0;
+  }
+
+  /** CU22: ejecuta un fragmento dentro de main() y devuelve lo que imprime, o null si falla. */
+  async obtenerSalida(fragmento: string): Promise<string | null> {
+    await this.turno();
+    try {
+      const r = await this.ejecutarEnContenedor(
+        `public class Main {\n  public static void main(String[] args) {\n${fragmento}\n  }\n}\n`,
+      );
+      return r.codigoSalida === 0 && !r.tiempoAgotado ? r.stdout.trim() : null;
+    } finally {
+      this.liberarTurno();
+    }
+  }
+
   private ejecutarEnContenedor(programa: string): Promise<Ejecucion> {
     const nombre = `tutor-java-${randomBytes(6).toString('hex')}`;
     return this.docker(

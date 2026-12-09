@@ -1,4 +1,4 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common';
 import { Roles, UsuarioActual, type UsuarioSesion } from '../../common/decorators/index.js';
 import { Rol } from '../../common/enums/index.js';
 import { AdaptacionService } from './adaptacion.service.js';
@@ -14,6 +14,13 @@ export class AdaptacionController {
   @Get('siguiente')
   siguiente(@UsuarioActual() usuario: UsuarioSesion, @Query() dto: SiguienteEjercicioDto) {
     return this.adaptacion.siguienteEjercicio(usuario.id, dto.materia);
+  }
+
+  /** CU22: ejercicio nuevo creado por la IA; si no se logra, uno del banco. */
+  @Post('personalizado')
+  @HttpCode(200)
+  personalizado(@UsuarioActual() usuario: UsuarioSesion, @Body() dto: SiguienteEjercicioDto) {
+    return this.adaptacion.ejercicioPersonalizado(usuario.id, dto.materia);
   }
 
   /** CU18 */

@@ -1,0 +1,166 @@
+/*
+ * Tokens de diseño de TUTOR-IA.
+ * Capa 1 (primitivos): los colores oficiales. Capa 2 (semánticos): lo único que usan los componentes.
+ * Cada tema redefine solo la capa semántica. Ningún componente debe escribir un color hex.
+ * Contrastes verificados (WCAG 2.2 AA): ver PLAN-INTERFAZ.md.
+ */
+:root {
+  /* ---------- Primitivos: paleta oficial ---------- */
+  --morado-700: #331d70;
+  --morado-800: #240756;
+  --morado-900: #1d0142;
+  --naranja-500: #fb5208;
+  --naranja-300: #fda33f;
+  --crema-100: #fee4bf;
+  --turquesa-500: #00bfa5;
+  --verdeazul-700: #006b68;
+  --amarillo-400: #ffcc33;
+  --rosa-500: #ff4b72;
+  --blanco: #ffffff; /* texto sobre fondos de marca fijos (panel de ingreso, código) */
+  --logo-fondo: #f8f8f8; /* fondo propio del logotipo oficial */
+
+  /* Ajustes de accesibilidad (mismas familias de color, tono más legible) */
+  --gris-texto-600: #6f6a7d; /* secundario: 4,9 sobre #F8F8F8 */
+  --gris-control-400: #8f87a0; /* borde de campos: 3,4 sobre blanco */
+  --rosa-texto-600: #c8204a; /* error como texto: 5,6 sobre blanco y 4,95 sobre su fondo rosado */
+
+  /* Oscuro */
+  --oscuro-fondo: #171225;
+  --oscuro-superficie: #211934;
+  --oscuro-tarjeta: #302449;
+  --lila-400: #a78bfa;
+  --naranja-oscuro-500: #ff702e;
+  --turquesa-oscuro-400: #36d6b5;
+  --rosa-claro-400: #ff7a96;
+
+  /* ---------- Escala independiente del tema ---------- */
+  --fuente: 'Inter Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --fuente-mono: 'JetBrains Mono Variable', ui-monospace, Consolas, monospace;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.875rem;
+  --texto-md: 1rem;
+  --texto-lg: 1.125rem;
+  --texto-xl: 1.25rem;
+  --texto-2xl: 1.5rem;
+  --texto-3xl: 1.875rem;
+
+  --radio-sm: 8px;
+  --radio-md: 12px;
+  --radio-lg: 16px;
+  --radio-xl: 22px;
+  --radio-pildora: 999px;
+
+  --esp-1: 4px;
+  --esp-2: 8px;
+  --esp-3: 12px;
+  --esp-4: 16px;
+  --esp-5: 20px;
+  --esp-6: 24px;
+  --esp-8: 32px;
+  --esp-10: 40px;
+
+  --ancho-barra-lateral: 264px;
+  --duracion: 160ms;
+}
+
+/* ---------- Tema claro (por defecto) ---------- */
+:root,
+[data-theme='claro'] {
+  color-scheme: light;
+
+  --color-fondo: #f8f8f8;
+  --color-superficie: #ffffff;
+  --color-superficie-2: #f6f3fb;
+  --color-texto: var(--morado-800);
+  --color-texto-suave: var(--gris-texto-600);
+  --color-borde: #e8e2f0;
+  --color-borde-control: var(--gris-control-400);
+
+  --color-identidad: var(--morado-700);
+  --color-identidad-suave: rgba(51, 29, 112, 0.08);
+  --color-sobre-identidad: #ffffff;
+
+  --color-accion: var(--naranja-500);
+  --color-accion-hover: var(--naranja-300);
+  --color-sobre-accion: var(--morado-800); /* 5,1 sobre naranja; el blanco no alcanza AA */
+
+  --color-exito: var(--verdeazul-700); /* texto */
+  --color-exito-relleno: var(--turquesa-500); /* barras, iconos */
+  --color-exito-fondo: rgba(0, 191, 165, 0.12);
+  --color-error: var(--rosa-texto-600);
+  --color-error-fondo: rgba(255, 75, 114, 0.1);
+  --color-aviso: #8a6100;
+  --color-aviso-relleno: var(--amarillo-400);
+  --color-aviso-fondo: rgba(255, 204, 51, 0.18);
+
+  --color-destacado-fondo: var(--crema-100);
+  --color-destacado-texto: var(--morado-800);
+  --color-foco: var(--naranja-500);
+
+  /* Navegación: morado de identidad */
+  --nav-fondo: var(--morado-800);
+  --nav-texto: rgba(255, 255, 255, 0.78);
+  --nav-texto-activo: #ffffff;
+  --nav-activo-fondo: rgba(255, 255, 255, 0.12);
+  --nav-borde: rgba(255, 255, 255, 0.12);
+
+  --burbuja-estudiante: var(--morado-700);
+  --sobre-burbuja-estudiante: #ffffff;
+  --burbuja-tutor: var(--color-superficie-2);
+
+  --codigo-fondo: #1d0142;
+  --codigo-texto: #f5f0ff;
+
+  --sombra-sm: 0 1px 2px rgba(36, 7, 86, 0.06);
+  --sombra-md: 0 1px 2px rgba(36, 7, 86, 0.05), 0 8px 24px rgba(36, 7, 86, 0.07);
+}
+
+/* ---------- Tema oscuro ---------- */
+[data-theme='oscuro'] {
+  color-scheme: dark;
+
+  --color-fondo: var(--oscuro-fondo);
+  --color-superficie: var(--oscuro-tarjeta);
+  --color-superficie-2: var(--oscuro-superficie);
+  --color-texto: #f5f0ff;
+  --color-texto-suave: #b9adc9;
+  --color-borde: #443653;
+  --color-borde-control: #7e6e96;
+
+  --color-identidad: var(--lila-400);
+  --color-identidad-suave: rgba(167, 139, 250, 0.14);
+  --color-sobre-identidad: var(--oscuro-fondo);
+
+  --color-accion: var(--naranja-oscuro-500);
+  --color-accion-hover: var(--naranja-300);
+  --color-sobre-accion: var(--oscuro-fondo);
+
+  --color-exito: var(--turquesa-oscuro-400);
+  --color-exito-relleno: var(--turquesa-oscuro-400);
+  --color-exito-fondo: rgba(54, 214, 181, 0.12);
+  --color-error: var(--rosa-claro-400);
+  --color-error-fondo: rgba(255, 122, 150, 0.12);
+  --color-aviso: var(--amarillo-400);
+  --color-aviso-relleno: var(--amarillo-400);
+  --color-aviso-fondo: rgba(255, 204, 51, 0.12);
+
+  --color-destacado-fondo: rgba(254, 228, 191, 0.08);
+  --color-destacado-texto: var(--crema-100);
+  --color-foco: var(--naranja-oscuro-500);
+
+  --nav-fondo: var(--oscuro-superficie);
+  --nav-texto: #b9adc9;
+  --nav-texto-activo: var(--lila-400);
+  --nav-activo-fondo: rgba(167, 139, 250, 0.14);
+  --nav-borde: #443653;
+
+  --burbuja-estudiante: #5b3fb0;
+  --sobre-burbuja-estudiante: #ffffff;
+  --burbuja-tutor: var(--oscuro-superficie);
+
+  --codigo-fondo: #120c1f;
+  --codigo-texto: #f5f0ff;
+
+  --sombra-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --sombra-md: 0 1px 2px rgba(0, 0, 0, 0.25), 0 10px 28px rgba(0, 0, 0, 0.3);
+}

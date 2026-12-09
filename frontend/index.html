@@ -2,12 +2,47 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/marca/favicon.png" />
+    <link rel="apple-touch-icon" href="/marca/apple-touch-icon.png" />
+    <meta name="theme-color" content="#240756" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tutor IA</title>
+    <meta name="description" content="TUTOR-IA: tutoría adaptativa con inteligencia artificial que guía paso a paso." />
+    <title>TUTOR-IA</title>
+    <script>
+      // Aplica el tema antes de pintar la página para evitar el parpadeo (ver src/shared/tema/tema.ts).
+      ;(function () {
+        var preferencia = 'automatico'
+        try {
+          preferencia = localStorage.getItem('tutor-ia.tema') || 'automatico'
+        } catch (e) {}
+        var oscuro =
+          preferencia === 'oscuro' ||
+          (preferencia !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = oscuro ? 'oscuro' : 'claro'
+      })()
+    </script>
+    <style>
+      /*
+       * Estilo mínimo que se aplica ANTES de que carguen los estilos de la app (en desarrollo
+       * llegan por JavaScript un momento después). Sin esto, al recargar se veía el fondo blanco
+       * del navegador aunque el tema elegido fuera oscuro. Mismos colores que tokens.css.
+       */
+      html { background: #f8f8f8; color: #240756; color-scheme: light; }
+      html[data-theme='oscuro'] { background: #171225; color: #f5f0ff; color-scheme: dark; }
+      body { margin: 0; background: inherit; }
+      /* Indicador de carga: se reemplaza solo cuando React dibuja la app. */
+      .arranque { min-height: 100vh; display: grid; place-items: center; }
+      .arranque span {
+        width: 36px; height: 36px; border-radius: 50%;
+        border: 3px solid rgba(127, 110, 160, 0.25); border-top-color: #fb5208;
+        animation: arranque-giro 0.8s linear infinite;
+      }
+      @keyframes arranque-giro { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { .arranque span { animation: none; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="arranque" role="status" aria-label="Cargando TUTOR-IA"><span></span></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

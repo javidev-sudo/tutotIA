@@ -9,7 +9,7 @@ export default defineConfig({
     host: true,
     proxy: {
       // Las llamadas a /api van al backend NestJS (evita problemas de CORS en desarrollo).
-      '/api': 'http://localhost:3000',
+      '/api': process.env.API_URL ?? 'http://localhost:3000',
     },
   },
 })

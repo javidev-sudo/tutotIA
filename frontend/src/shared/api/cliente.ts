@@ -10,22 +10,40 @@ export class ErrorApi extends Error {
 
 // ---------- Token de sesión (M1) ----------
 
+/*
+ * La sesión vive en sessionStorage: es independiente en cada pestaña o ventana.
+ * Así se puede tener, por ejemplo, un docente en una ventana y un estudiante en otra
+ * (con localStorage todas las pestañas compartían la misma cuenta y se pisaban).
+ * Al cerrar la pestaña se cierra la sesión: el estudiante vuelve a entrar con su código
+ * y su alias, y conserva su progreso. En computadoras compartidas (la feria) es lo más seguro.
+ */
 const CLAVE_TOKEN = 'tutor-ia.token'
 
+// Antes el token se guardaba en localStorage; se borra para que no reaparezca en otras pestañas.
+try {
+  localStorage.removeItem(CLAVE_TOKEN)
+} catch {
+  // Almacenamiento bloqueado: no hay nada que limpiar.
+}
+
+/** Memoria de respaldo si el navegador bloquea sessionStorage (la sesión dura hasta recargar). */
+let tokenEnMemoria: string | null = null
+
 export function guardarToken(token: string | null) {
+  tokenEnMemoria = token
   try {
-    if (token) localStorage.setItem(CLAVE_TOKEN, token)
-    else localStorage.removeItem(CLAVE_TOKEN)
+    if (token) sessionStorage.setItem(CLAVE_TOKEN, token)
+    else sessionStorage.removeItem(CLAVE_TOKEN)
   } catch {
-    // Navegación privada / almacenamiento bloqueado: la sesión dura solo esta pestaña.
+    // Almacenamiento bloqueado: queda solo en memoria.
   }
 }
 
 function leerToken(): string | null {
   try {
-    return localStorage.getItem(CLAVE_TOKEN)
+    return sessionStorage.getItem(CLAVE_TOKEN) ?? tokenEnMemoria
   } catch {
-    return null
+    return tokenEnMemoria
   }
 }
 

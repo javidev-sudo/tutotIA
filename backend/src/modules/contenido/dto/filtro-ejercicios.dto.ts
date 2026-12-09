@@ -3,7 +3,7 @@ import { IsEnum, IsInt, IsOptional, IsString } from 'class-validator';
 import { Dificultad, NivelEducativo } from '../../../common/enums/index.js';
 
 export class FiltroEjerciciosDto {
-  /** slug de la materia: 'matematica' | 'fisica' | 'programacion' */
+  /** slug de la materia: 'matematica' | 'fisica' | 'programacion' | 'logica' (Razonamiento) */
   @IsOptional()
   @IsString()
   materia?: string;

@@ -611,4 +611,150 @@ export const MATERIAS: SeedMateria[] = [
       },
     ],
   },
+  {
+    slug: 'logica',
+    nombre: 'Razonamiento',
+    temas: [
+      { slug: 'sucesiones', nombre: 'Sucesiones y patrones' },
+      { slug: 'razonamiento-deductivo', nombre: 'Razonamiento deductivo' },
+    ],
+    errores: [
+      {
+        codigo: 'log-patron',
+        nombre: 'Patrón mal identificado',
+        descripcion: 'Supone una regla equivocada para la sucesión (suma fija, multiplicación, diferencias que cambian).',
+      },
+      {
+        codigo: 'log-conteo-doble',
+        nombre: 'Conteo doble',
+        descripcion: 'Cuenta dos veces los elementos que pertenecen a dos conjuntos a la vez.',
+      },
+      {
+        codigo: 'log-inferencia',
+        nombre: 'Inferencia incorrecta',
+        descripcion: 'Ordena mal las relaciones o saca una conclusión que no se deduce de los datos.',
+      },
+    ],
+    ejercicios: [
+      // ---------- Sucesiones y patrones ----------
+      {
+        tema: 'sucesiones',
+        enunciado: '¿Qué número sigue en la sucesión? 3, 7, 11, 15, …',
+        dificultad: Dificultad.FACIL,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 19, tolerancia: 0 },
+        pasos: ['Cada término se obtiene sumando 4 al anterior.', '15 + 4 = 19.'],
+        pistas: ['Calcula la diferencia entre cada término y el anterior.', '¿Esa diferencia es siempre la misma?'],
+        errores: ['log-patron', 'calculo-aritmetico'],
+      },
+      {
+        tema: 'sucesiones',
+        enunciado: '¿Qué número sigue en la sucesión? 2, 6, 18, 54, …',
+        dificultad: Dificultad.FACIL,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 162, tolerancia: 0 },
+        pasos: ['Cada término se obtiene multiplicando el anterior por 3.', '54 × 3 = 162.'],
+        pistas: [
+          'Las diferencias no son iguales: prueba con otra operación.',
+          '¿Por cuánto hay que multiplicar cada número para obtener el siguiente?',
+        ],
+        errores: ['log-patron', 'calculo-aritmetico'],
+      },
+      {
+        tema: 'sucesiones',
+        enunciado: '¿Qué número sigue en la sucesión? 1, 1, 2, 3, 5, 8, 13, …',
+        dificultad: Dificultad.MEDIO,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 21, tolerancia: 0 },
+        pasos: [
+          'Desde el tercer término, cada número es la suma de los dos anteriores (sucesión de Fibonacci).',
+          '8 + 13 = 21.',
+        ],
+        pistas: [
+          'Mira la relación entre cada número y los DOS que tiene antes.',
+          '¿Cuánto da 2 + 3? ¿Y 3 + 5? ¿Qué número de la lista obtienes?',
+        ],
+        errores: ['log-patron'],
+      },
+      {
+        tema: 'sucesiones',
+        enunciado: '¿Qué número sigue en la sucesión? 2, 3, 5, 9, 17, …',
+        dificultad: Dificultad.DIFICIL,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 33, tolerancia: 0 },
+        pasos: [
+          'Las diferencias entre términos son 1, 2, 4, 8: cada diferencia es el doble de la anterior.',
+          'La siguiente diferencia es 16.',
+          '17 + 16 = 33.',
+        ],
+        pistas: [
+          'Escribe las diferencias entre términos consecutivos. ¿Forman ellas un patrón?',
+          'Si las diferencias se duplican, ¿cuál es la que sigue después de 8?',
+        ],
+        errores: ['log-patron', 'calculo-aritmetico'],
+      },
+
+      // ---------- Razonamiento deductivo ----------
+      {
+        tema: 'razonamiento-deductivo',
+        enunciado:
+          'En un curso de 32 estudiantes, 18 juegan fútbol, 12 juegan básquet y 4 juegan ambos deportes. ¿Cuántos estudiantes no juegan ninguno de los dos?',
+        dificultad: Dificultad.FACIL,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 6, tolerancia: 0 },
+        pasos: [
+          'Los que juegan al menos uno: 18 + 12 − 4 = 26 (se resta 4 porque esos estudiantes se contaron dos veces).',
+          'Los que no juegan ninguno: 32 − 26 = 6.',
+        ],
+        pistas: [
+          'Dibuja un diagrama de Venn con dos círculos que se cruzan.',
+          'Si sumas 18 + 12, ¿a quiénes estás contando dos veces?',
+        ],
+        errores: ['log-conteo-doble', 'calculo-aritmetico'],
+      },
+      {
+        tema: 'razonamiento-deductivo',
+        enunciado:
+          'Ana es mayor que Beto. Carlos es menor que Beto. Diana es mayor que Ana. Si ordenas a los cuatro de mayor a menor, ¿en qué posición queda Beto?',
+        dificultad: Dificultad.MEDIO,
+        nivelEducativo: NivelEducativo.SECUNDARIA,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 3, tolerancia: 0 },
+        pasos: [
+          'De "Diana es mayor que Ana" y "Ana es mayor que Beto": Diana > Ana > Beto.',
+          'De "Carlos es menor que Beto": Beto > Carlos.',
+          'Orden de mayor a menor: Diana, Ana, Beto, Carlos. Beto está en el tercer lugar.',
+        ],
+        pistas: [
+          'Escribe cada dato como una desigualdad, por ejemplo: Ana > Beto.',
+          'Une las desigualdades en una sola cadena: ¿quién queda primero y quién al final?',
+        ],
+        errores: ['log-inferencia', 'lectura-enunciado'],
+      },
+      {
+        tema: 'razonamiento-deductivo',
+        enunciado:
+          'Un caracol está en el fondo de un pozo de 10 metros. Cada día sube 3 metros y cada noche resbala 2 metros. ¿En qué día logra salir del pozo?',
+        dificultad: Dificultad.DIFICIL,
+        nivelEducativo: NivelEducativo.UNIVERSIDAD,
+        tipoRespuesta: TipoRespuesta.NUMERICA,
+        solucion: { valor: 8, tolerancia: 0 },
+        pasos: [
+          'Cada día completo (día + noche) avanza 1 metro neto.',
+          'Al terminar el día 7 (y su noche) está a 7 metros.',
+          'El día 8 sube 3 metros y llega a 10: sale antes de resbalar. Sale el día 8.',
+        ],
+        pistas: [
+          'Cuidado: el último día ya no resbala, porque sale antes de que llegue la noche.',
+          '¿A qué altura debe estar al empezar un día para salir subiendo solo 3 metros?',
+        ],
+        errores: ['log-inferencia', 'lectura-enunciado'],
+      },
+    ],
+  },
 ];

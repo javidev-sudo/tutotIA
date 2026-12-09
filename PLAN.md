@@ -25,7 +25,7 @@ El proyecto sigue el **Proceso Unificado de Desarrollo de Software**, que es:
 | **P1 frontend (núcleo)** | CU1, CU3, CU9, CU13, CU14, CU16, CU21, CU12 | Ingreso del estudiante → práctica con tutor → siguiente ejercicio y progreso | ✅ |
 | **P2 (docente)** | CU2, CU23, CU24, CU25, CU20 | Pantallas del docente (aulas y panel) y refuerzo por tipo de error | ✅ |
 | **P3** | CU10 (código), CU6, CU8 | Verificación de código en sandbox, gestión de contenido desde la app | 🟡 CU10 ✅ · CU6/CU8 pendientes |
-| **P4 (Transición)** | CU26, CU22 | Métricas del piloto, generación de ejercicios con IA | ⏳ |
+| **P4 (Transición)** | CU26, CU22 | Métricas del piloto, generación de ejercicios con IA | 🟡 CU22 ✅ · CU26 pendiente |
 
 ### Flujos de trabajo y artefactos
 | Flujo | Artefactos del proyecto |
@@ -58,7 +58,7 @@ Los módulos son paquetes de CU. Backend en `backend/src/modules/<modulo>/` y fr
 ### M2. Catálogo de Contenido (`contenido`)
 | CU | Nombre | Actor | Descripción | Relaciones | Estado |
 |---|---|---|---|---|---|
-| CU5 | Consultar materias y temas | Estudiante | Ve Matemática, Física y Programación (Java) con sus temas. | — | ✅ |
+| CU5 | Consultar materias y temas | Estudiante | Ve Matemática, Física, Programación (Java) y Razonamiento con sus temas. | — | ✅ |
 | CU6 | Gestionar ejercicios | Docente | Consulta/agrega ejercicios con enunciado, solución, pasos, errores comunes y pistas. | — | 🟡 Por seed; falta interfaz |
 | CU7 | Filtrar ejercicios | Estudiante | Filtra por materia, tema, dificultad y nivel. | — | ✅ |
 | CU8 | Mantener catálogo de errores | Docente | Tipos de error por materia (signo, despeje, unidades, off-by-one, sintaxis…). | — | 🟡 Por seed |
@@ -87,7 +87,7 @@ Los módulos son paquetes de CU. Backend en `backend/src/modules/<modulo>/` y fr
 | CU19 | Ajustar dificultad | — (incluido) | Sube tras 2 aciertos sin ayuda; baja tras 3 fallos o si acierta solo tras la explicación. | Incluido por CU18 | ✅ |
 | CU20 | Proponer refuerzo | — | Ejercicio del mismo tipo de error cuando un error se repite (2 veces en los últimos 3 intentos incorrectos). | `<<extend>>` CU21 | ✅ |
 | CU21 | Obtener siguiente ejercicio | Estudiante | Recibe un ejercicio no resuelto de la dificultad adecuada. | — | ✅ |
-| CU22 | Generar ejercicio con IA (opcional) | Gemini | Crea ejercicios similares validados contra la solución. | `<<extend>>` CU21 | ⏳ |
+| CU22 | Generar ejercicio con IA | Estudiante, Gemini | Crea un ejercicio único según el nivel, el tema y el error que repite. Antes de mostrarlo se comprueba la respuesta: en Java se ejecuta el código; en Matemática y Física una segunda consulta lo resuelve sin ver la respuesta. Si no se logra, se usa el banco. | `<<extend>>` CU21 | ✅ |
 
 ### M6. Panel Docente y Analítica (`docente`)
 | CU | Nombre | Actor | Descripción | Relaciones | Estado |
@@ -138,7 +138,7 @@ frontend/src/
 | M2 contenido (público) | `GET contenido/materias` · `GET contenido/ejercicios` · `GET contenido/ejercicios/:id` | CU5–CU8 |
 | M3 practica | `POST practica/intentos` · `GET practica/ejercicios/:id/intentos` · `GET practica/progreso` | CU9–CU12 |
 | M4 tutor | `POST tutor/ayuda` · `GET tutor/ejercicios/:id/historial` · `POST tutor/chat` (JSON o multipart con foto) · `GET tutor/ejercicios/:id/chat` · `GET tutor/mensajes/:id/imagen` | CU13–CU17 |
-| M5 adaptacion | `GET adaptacion/siguiente?materia=` · `GET adaptacion/perfil` | CU18–CU22 |
+| M5 adaptacion | `GET adaptacion/siguiente?materia=` · `POST adaptacion/personalizado` · `GET adaptacion/perfil` | CU18–CU22 |
 | M6 docente | `GET docente/aulas/:id/resumen` · `.../dificultades` · `.../exportar` (CSV) | CU23–CU26 |
 
 ## Pruebas (flujo de trabajo de Pruebas)

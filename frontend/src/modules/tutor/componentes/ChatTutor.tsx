@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { Bot, Camera, LoaderCircle, MessageCircle, SendHorizontal, X } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { reducirImagen } from '../../../shared/utils/imagen'
+import { EstadoVacio, TextoConCodigo } from '../../../shared/ui/componentes'
 import { useChat, useEnviarMensaje, useImagenMensaje } from '../api'
 
 interface Pendiente {
@@ -69,84 +71,119 @@ export function ChatTutor({ ejercicioId }: { ejercicioId: number }) {
   }
 
   return (
-    <section className="tarjeta chat" aria-label="Chat con el tutor">
-      <h2>Habla con el tutor</h2>
-      <div className="chat-mensajes" aria-live="polite">
+    <section className="tarjeta chat" aria-labelledby="titulo-chat">
+      <div className="chat__cabecera">
+        <span className="avatar avatar--tutor avatar--lg" aria-hidden="true">
+          <Bot size={22} />
+        </span>
+        <div>
+          <h2 id="titulo-chat">Tutor IA</h2>
+          <span className="chat__estado">Te guía sin darte la respuesta</span>
+        </div>
+      </div>
+
+      <div className="chat__mensajes" aria-live="polite">
         {isPending && <p className="estado">Cargando conversación…</p>}
         {!isPending && !mensajes?.length && !pendiente && (
-          <p className="estado">
-            Cuéntale al tutor qué intentaste o mándale una 📷 foto de tu hoja: te dirá en qué paso revisar.
-          </p>
+          <EstadoVacio icono={MessageCircle} titulo="¿En qué paso te trabaste?">
+            <p className="texto-suave">
+              Cuéntale qué intentaste o envía una foto de tu hoja: te dirá en qué paso revisar.
+            </p>
+          </EstadoVacio>
         )}
         {mensajes?.map((m) => (
-          <div key={m.id} className={`burbuja burbuja-${m.rol}`}>
+          <Mensaje key={m.id} rol={m.rol}>
             {m.tieneImagen && <FotoMensaje mensajeId={m.id} />}
-            {m.contenido}
-          </div>
+            {m.rol === 'tutor' ? <TextoConCodigo texto={m.contenido} /> : m.contenido}
+          </Mensaje>
         ))}
         {pendiente && (
           <>
-            <div className="burbuja burbuja-estudiante">
+            <Mensaje rol="estudiante">
               {pendiente.vistaPrevia && <img className="foto-mensaje" src={pendiente.vistaPrevia} alt="Tu procedimiento" />}
               {pendiente.texto}
-            </div>
-            <div className="burbuja burbuja-tutor escribiendo">
-              {pendiente.vistaPrevia ? 'El tutor está revisando tu foto…' : 'El tutor está pensando…'}
-            </div>
+            </Mensaje>
+            <Mensaje rol="tutor">
+              <span className="escribiendo" role="status">
+                <span />
+                <span />
+                <span />
+                <span className="solo-lector">
+                  {pendiente.vistaPrevia ? 'El tutor está revisando tu foto' : 'El tutor está pensando'}
+                </span>
+              </span>
+            </Mensaje>
           </>
         )}
         <div ref={finRef} />
       </div>
 
-      {enviar.error && <p className="estado-error">{enviar.error.message}</p>}
-      {errorFoto && <p className="estado-error">{errorFoto}</p>}
-      {foto && (
-        <div className="foto-adjunta">
-          <img src={foto.url} alt="Foto adjunta" />
-          <button type="button" className="enlace" onClick={quitarFoto}>
-            Quitar foto
+      <form className="chat__entrada" onSubmit={alEnviar}>
+        {enviar.error && <p className="estado-error">{enviar.error.message}</p>}
+        {errorFoto && <p className="estado-error">{errorFoto}</p>}
+        {foto && (
+          <div className="foto-adjunta">
+            <img src={foto.url} alt="Foto adjunta" />
+            <span className="texto-suave">Foto lista para enviar</span>
+            <button type="button" className="boton-icono" onClick={quitarFoto} aria-label="Quitar foto" title="Quitar foto">
+              <X size={18} />
+            </button>
+          </div>
+        )}
+        <div className="chat__fila">
+          <input ref={archivoRef} type="file" accept="image/*" capture="environment" hidden onChange={alElegirFoto} />
+          <button
+            type="button"
+            className="boton-icono"
+            onClick={() => archivoRef.current?.click()}
+            disabled={preparandoFoto || enviar.isPending}
+            aria-label="Adjuntar foto de tu procedimiento"
+            title="Adjuntar foto de tu procedimiento"
+          >
+            {preparandoFoto ? <LoaderCircle size={20} className="girando" /> : <Camera size={20} />}
+          </button>
+          <input
+            className="entrada"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder={foto ? 'Agrega un comentario (opcional)…' : 'Escribe tu duda o tu razonamiento…'}
+            maxLength={2000}
+            aria-label="Mensaje para el tutor"
+          />
+          <button
+            className="boton boton--principal chat__enviar"
+            disabled={(!texto.trim() && !foto) || enviar.isPending}
+            aria-label="Enviar mensaje"
+            title="Enviar"
+          >
+            <SendHorizontal size={18} />
           </button>
         </div>
-      )}
-
-      <form className="chat-entrada" onSubmit={alEnviar}>
-        <input
-          ref={archivoRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={alElegirFoto}
-        />
-        <button
-          type="button"
-          className="boton-foto"
-          onClick={() => archivoRef.current?.click()}
-          disabled={preparandoFoto || enviar.isPending}
-          aria-label="Adjuntar foto de tu procedimiento"
-          title="Adjuntar foto de tu procedimiento"
-        >
-          {preparandoFoto ? '…' : '📷'}
-        </button>
-        <input
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
-          placeholder={foto ? 'Agrega un comentario (opcional)…' : 'Escribe tu duda o tu razonamiento…'}
-          maxLength={2000}
-          aria-label="Mensaje para el tutor"
-        />
-        <button className="primario" disabled={(!texto.trim() && !foto) || enviar.isPending}>
-          Enviar
-        </button>
       </form>
     </section>
   )
 }
 
+function Mensaje({ rol, children }: { rol: 'estudiante' | 'tutor'; children: ReactNode }) {
+  return (
+    <div className={`mensaje mensaje--${rol}`}>
+      {rol === 'tutor' && (
+        <span className="avatar avatar--tutor" aria-hidden="true">
+          <Bot size={16} />
+        </span>
+      )}
+      <div className="burbuja">
+        <span className="solo-lector">{rol === 'tutor' ? 'Tutor: ' : 'Tú: '}</span>
+        {children}
+      </div>
+    </div>
+  )
+}
+
 function FotoMensaje({ mensajeId }: { mensajeId: number }) {
   const { data: url, isError } = useImagenMensaje(mensajeId)
-  if (isError) return <p className="ayuda-campo">No se pudo cargar la foto.</p>
-  if (!url) return <div className="foto-mensaje cargando" aria-label="Cargando foto" />
+  if (isError) return <p className="texto-suave">No se pudo cargar la foto.</p>
+  if (!url) return <div className="foto-mensaje cargando esqueleto" aria-label="Cargando foto" />
   return (
     <a href={url} target="_blank" rel="noreferrer">
       <img className="foto-mensaje" src={url} alt="Foto de tu procedimiento" />

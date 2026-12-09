@@ -147,6 +147,18 @@ export class IaService {
     return codigo && codigos.includes(codigo) ? codigo : null;
   }
 
+  /** CU22: respuesta JSON libre, con más margen que el chat para escribir un ejercicio completo. */
+  async generarJson<T>(
+    instrucciones: string,
+    contenido: string,
+    esquema: Record<string, unknown>,
+    opciones: { temperatura: number; razonamiento: ThinkingLevel },
+  ): Promise<T | null> {
+    return this.parsear<T>(
+      await this.generar(instrucciones, contenido, esquema, null, { ...opciones, maximoTokens: 4096 }),
+    );
+  }
+
   // ---------- Internos ----------
 
   /** Llama a Gemini con timeout. Devuelve el texto o null si algo falla. */
@@ -155,6 +167,7 @@ export class IaService {
     contenido: string,
     esquemaJson?: Record<string, unknown>,
     adjunto?: { inlineData: { mimeType: string; data: string } } | null,
+    { temperatura = 0.4, maximoTokens = 1024, razonamiento = ThinkingLevel.LOW } = {},
   ): Promise<string | null> {
     if (!this.cliente) return null;
 
@@ -167,9 +180,9 @@ export class IaService {
         contents: [{ role: 'user', parts: adjunto ? [{ text: contenido }, adjunto] : [{ text: contenido }] }],
         config: {
           systemInstruction: instrucciones,
-          temperature: 0.4,
-          maxOutputTokens: 1024,
-          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          temperature: temperatura,
+          maxOutputTokens: maximoTokens,
+          thinkingConfig: { thinkingLevel: razonamiento },
           abortSignal: control.signal,
           ...(esquemaJson
             ? { responseMimeType: 'application/json', responseJsonSchema: esquemaJson }

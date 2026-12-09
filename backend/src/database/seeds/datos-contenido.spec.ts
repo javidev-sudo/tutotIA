@@ -49,10 +49,15 @@ function codigoDelEnunciado(enunciado: string): string {
   return enunciado.split('\n\n').slice(1).join('\n\n');
 }
 
+/** Ejercicios esperados por materia (Razonamiento tiene 2 temas en lugar de 3). */
+const EJERCICIOS_POR_MATERIA: Record<string, number> = { matematica: 10, fisica: 10, programacion: 10, logica: 7 };
+
 describe('banco de ejercicios', () => {
   for (const materia of MATERIAS) {
-    it(`${materia.nombre}: 10 ejercicios, temas y errores válidos`, () => {
-      expect(materia.ejercicios).toHaveLength(10);
+    it(`${materia.nombre}: ejercicios, temas y errores válidos`, () => {
+      expect(materia.ejercicios).toHaveLength(EJERCICIOS_POR_MATERIA[materia.slug]);
+      // Cada tema declarado tiene al menos un ejercicio.
+      for (const t of materia.temas) expect(materia.ejercicios.some((e) => e.tema === t.slug), t.slug).toBe(true);
       const temas = new Set(materia.temas.map((t) => t.slug));
       for (const e of materia.ejercicios) {
         expect(temas.has(e.tema), e.enunciado).toBe(true);

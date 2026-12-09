@@ -1,8 +1,11 @@
+import { ArrowLeft, CircleCheck, CircleX, Sparkles, Target } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useParams } from 'react-router'
+import { Aviso, Boton, Campo, Enunciado } from '../../../shared/ui/componentes'
 import { Estado } from '../../../shared/ui/Estado'
-import { obtenerSiguienteEjercicio } from '../../adaptacion/api'
+import { BotonEjercicioNuevo } from '../../adaptacion/componentes/BotonEjercicioNuevo'
 import { useEjercicio } from '../../contenido/api'
+import { IconoMateria } from '../../contenido/componentes/IconoMateria'
 import { ETIQUETA_DIFICULTAD } from '../../contenido/tipos'
 import { ChatTutor } from '../../tutor/componentes/ChatTutor'
 import { PanelAyuda } from '../../tutor/componentes/PanelAyuda'
@@ -15,9 +18,11 @@ export function PaginaPractica() {
   const { data: ejercicio, isPending, error } = useEjercicio(ejercicioId)
 
   return (
-    <Estado cargando={isPending} error={error}>
-      {ejercicio && <Practica key={ejercicioId} ejercicioId={ejercicioId} ejercicio={ejercicio} />}
-    </Estado>
+    <div className="contenedor" style={{ maxWidth: 1280 }}>
+      <Estado cargando={isPending} error={error}>
+        {ejercicio && <Practica key={ejercicioId} ejercicioId={ejercicioId} ejercicio={ejercicio} />}
+      </Estado>
+    </div>
   )
 }
 
@@ -28,19 +33,17 @@ function Practica({
   ejercicioId: number
   ejercicio: NonNullable<ReturnType<typeof useEjercicio>['data']>
 }) {
-  const navegar = useNavigate()
   const refuerzo = (useLocation().state as { refuerzo?: { nombre: string } | null } | null)?.refuerzo
   const registrar = useRegistrarIntento()
   const { data: intentos } = useIntentos(ejercicioId)
   const [respuesta, setRespuesta] = useState('')
   const [resultado, setResultado] = useState<ResultadoIntento | null>(null)
-  const [buscandoSiguiente, setBuscandoSiguiente] = useState(false)
-  const [avisoSiguiente, setAvisoSiguiente] = useState<string | null>(null)
   const inicio = useRef(Date.now())
 
   const materia = ejercicio.tema.materia?.slug ?? ''
   const esCodigo = ejercicio.tipoRespuesta === 'codigo'
   const yaResuelto = resultado?.correcto || intentos?.some((i) => i.correcto)
+  const correctos = intentos?.filter((i) => i.correcto).length ?? 0
 
   useEffect(() => {
     inicio.current = Date.now()
@@ -59,116 +62,123 @@ function Practica({
     )
   }
 
-  /** CU21: pide al módulo de Adaptación el siguiente ejercicio recomendado. */
-  async function irAlSiguiente() {
-    setBuscandoSiguiente(true)
-    setAvisoSiguiente(null)
-    try {
-      const { ejercicio: siguiente, refuerzo } = await obtenerSiguienteEjercicio(materia)
-      if (siguiente) navegar(`/practica/${siguiente.id}`, { state: { refuerzo } })
-      else setAvisoSiguiente('¡Resolviste todos los ejercicios de esta materia!')
-    } catch (e) {
-      setAvisoSiguiente((e as Error).message)
-    } finally {
-      setBuscandoSiguiente(false)
-    }
-  }
-
   return (
-    <div className="practica">
+    <>
       <Link to={`/materias/${materia}`} className="volver">
-        ← {ejercicio.tema.materia?.nombre ?? 'Ejercicios'}
+        <ArrowLeft size={16} aria-hidden="true" /> {ejercicio.tema.materia?.nombre ?? 'Ejercicios'}
       </Link>
 
-      {refuerzo && (
-        <p className="tarjeta recomendado">
-          <strong>Ejercicio de refuerzo:</strong> practiquemos para evitar el «{refuerzo.nombre}».
-        </p>
-      )}
-
-      <section className="tarjeta">
-        <div className="etiquetas">
-          <span className={`chip chip-${ejercicio.dificultad}`}>{ETIQUETA_DIFICULTAD[ejercicio.dificultad]}</span>
-          <span className="chip">{ejercicio.tema.nombre}</span>
-        </div>
-        <pre className="enunciado">{ejercicio.enunciado}</pre>
-
-        <form className="formulario" onSubmit={enviar}>
-          <label>
-            Tu respuesta
-            {esCodigo ? (
-              <textarea
-                className="codigo"
-                value={respuesta}
-                onChange={(e) => setRespuesta(e.target.value)}
-                rows={8}
-                spellCheck={false}
-                placeholder={'static int sumaHasta(int n) {\n    // tu código\n}'}
-              />
-            ) : (
-              <input
-                value={respuesta}
-                onChange={(e) => setRespuesta(e.target.value)}
-                placeholder={ejercicio.tipoRespuesta === 'numerica' ? 'Ej. x = 4' : 'Escribe tu respuesta'}
-                autoComplete="off"
-              />
-            )}
-          </label>
-          {esCodigo && (
-            <p className="ayuda-campo">Escribe solo el método. Al comprobar se compila y se prueba con varios casos.</p>
+      <div className="practica">
+        <div className="practica__ejercicio">
+          {refuerzo && (
+            <Aviso tipo="info" titulo="Ejercicio de refuerzo">
+              Practiquemos para evitar el «{refuerzo.nombre}».
+            </Aviso>
           )}
-          <button className="primario" disabled={!respuesta.trim() || registrar.isPending}>
-            {registrar.isPending ? (esCodigo ? 'Compilando y probando…' : 'Revisando…') : 'Comprobar'}
-          </button>
-        </form>
 
-        {registrar.error && <p className="estado-error">{registrar.error.message}</p>}
-        {resultado && (
-          <div className={`resultado ${resultado.correcto ? 'resultado-ok' : 'resultado-mal'}`} role="status">
-            <strong>{resultado.mensaje}</strong>
-            {resultado.observacion && <p>{resultado.observacion}</p>}
-            {resultado.casos && (
-              <ul className="casos">
-                {resultado.casos.map((c) => (
-                  <li key={c.entrada} className={c.correcto ? 'caso-ok' : 'caso-mal'}>
-                    <code>{c.entrada}</code> {c.correcto ? '✓' : '✗'}{' '}
-                    {!c.correcto && c.obtenido !== null && (
-                      <span>
-                        devolvió <code>{c.obtenido}</code>, se esperaba <code>{c.esperado}</code>
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
+          <section className="tarjeta pila" aria-labelledby="titulo-ejercicio" style={{ gap: 'var(--esp-5)' }}>
+            <div className="fila" style={{ justifyContent: 'space-between' }}>
+              <div className="fila">
+                <IconoMateria slug={materia} tamano={20} />
+                <div>
+                  <h1 id="titulo-ejercicio" style={{ fontSize: 'var(--texto-lg)' }}>
+                    {ejercicio.tema.nombre}
+                  </h1>
+                  <p className="texto-suave">{ejercicio.tema.materia?.nombre}</p>
+                </div>
+              </div>
+              <div className="etiquetas">
+                <span className={`chip chip--${ejercicio.dificultad}`}>{ETIQUETA_DIFICULTAD[ejercicio.dificultad]}</span>
+                {ejercicio.generadoPorIa && (
+                  <span className="chip chip--ia">
+                    <Sparkles size={12} aria-hidden="true" /> Creado para ti
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <Enunciado texto={ejercicio.enunciado} />
+
+            <form className="formulario" onSubmit={enviar}>
+              {esCodigo ? (
+                <Campo
+                  etiqueta="Tu código"
+                  multilinea
+                  className="entrada--codigo"
+                  ayuda="Escribe solo el método. Al comprobar se compila y se prueba con varios casos."
+                  value={respuesta}
+                  onChange={(e) => setRespuesta(e.target.value)}
+                  placeholder={'static int sumaHasta(int n) {\n    // tu código\n}'}
+                />
+              ) : (
+                <Campo
+                  etiqueta="Tu respuesta"
+                  value={respuesta}
+                  onChange={(e) => setRespuesta(e.target.value)}
+                  placeholder={ejercicio.tipoRespuesta === 'numerica' ? 'Ej. x = 4' : 'Escribe tu respuesta'}
+                  autoComplete="off"
+                  inputMode={ejercicio.tipoRespuesta === 'numerica' ? 'decimal' : undefined}
+                />
+              )}
+              <div className="fila" style={{ justifyContent: 'space-between' }}>
+                {!!intentos?.length && (
+                  <span className="texto-suave">
+                    Intentos: {intentos.length} · {correctos} correcto{correctos === 1 ? '' : 's'}
+                  </span>
+                )}
+                <Boton
+                  type="submit"
+                  variante="principal"
+                  icono={Target}
+                  cargando={registrar.isPending}
+                  disabled={!respuesta.trim()}
+                  style={{ marginLeft: 'auto' }}
+                >
+                  {registrar.isPending ? (esCodigo ? 'Compilando y probando…' : 'Revisando…') : 'Comprobar'}
+                </Boton>
+              </div>
+            </form>
+
+            {registrar.error && <Aviso tipo="error">{registrar.error.message}</Aviso>}
+            {resultado && (
+              <Aviso tipo={resultado.correcto ? 'exito' : 'error'} titulo={resultado.mensaje}>
+                {resultado.observacion && <p>{resultado.observacion}</p>}
+                {resultado.casos && (
+                  <ul className="casos">
+                    {resultado.casos.map((c) => (
+                      <li key={c.entrada}>
+                        {c.correcto ? <CircleCheck size={16} aria-label="Correcto" /> : <CircleX size={16} aria-label="Incorrecto" />}
+                        <code>{c.entrada}</code>
+                        {!c.correcto && c.obtenido !== null && (
+                          <span>
+                            devolvió <code>{c.obtenido}</code>, se esperaba <code>{c.esperado}</code>
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {resultado.tipoError && (
+                  <p>
+                    Posible error: <strong>{resultado.tipoError.nombre}</strong>. Revisa ese paso o pregúntale al tutor.
+                  </p>
+                )}
+              </Aviso>
             )}
-            {resultado.tipoError && (
-              <p>
-                Posible error: <em>{resultado.tipoError.nombre}</em>. Revisa ese paso o pregúntale al tutor.
-              </p>
+
+            {yaResuelto && (
+              <div className="fila">
+                <BotonEjercicioNuevo materia={materia} texto="Siguiente ejercicio" />
+              </div>
             )}
-          </div>
-        )}
+          </section>
+        </div>
 
-        {yaResuelto && (
-          <div className="siguiente">
-            <button className="primario" onClick={irAlSiguiente} disabled={buscandoSiguiente}>
-              {buscandoSiguiente ? 'Buscando…' : 'Siguiente ejercicio →'}
-            </button>
-            {avisoSiguiente && <p className="estado">{avisoSiguiente}</p>}
-          </div>
-        )}
-
-        {!!intentos?.length && (
-          <p className="ayuda-campo">
-            Intentos: {intentos.length} · {intentos.filter((i) => i.correcto).length} correcto(s)
-          </p>
-        )}
-      </section>
-
-      <div className="practica-apoyo">
-        <PanelAyuda ejercicioId={ejercicioId} borrador={respuesta} />
-        <ChatTutor ejercicioId={ejercicioId} />
+        <aside className="practica__apoyo" aria-label="Ayuda del tutor">
+          <PanelAyuda ejercicioId={ejercicioId} borrador={respuesta} />
+          <ChatTutor ejercicioId={ejercicioId} />
+        </aside>
       </div>
-    </div>
+    </>
   )
 }

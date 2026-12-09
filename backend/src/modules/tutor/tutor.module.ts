@@ -18,6 +18,6 @@ import { TutorService } from './tutor.service.js';
   ],
   controllers: [TutorController],
   providers: [TutorService, IaService, GuardarrailService],
-  exports: [TutorService, IaService],
+  exports: [TutorService, IaService, GuardarrailService],
 })
 export class TutorModule {}

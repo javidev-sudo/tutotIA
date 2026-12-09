@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router'
 import { ErrorApi, tieneToken } from '../../../shared/api/cliente'
+import { Aviso, Esqueleto } from '../../../shared/ui/componentes'
 import type { Rol } from '../../../shared/tipos'
 import { useYo } from '../api'
 import { ElegirNivel } from './ElegirNivel'
@@ -18,8 +19,17 @@ export function RutaProtegida({ rol }: { rol: Rol }) {
 
   if (!sesionGuardada) return <Navigate to={INGRESO_POR_ROL[rol]} replace />
   if (error instanceof ErrorApi && error.status === 401) return <Navigate to={INGRESO_POR_ROL[rol]} replace />
-  if (isPending) return <p className="estado">Cargando…</p>
-  if (error || !usuario) return <p className="estado estado-error">{error?.message ?? 'Error al cargar tu sesión'}</p>
+  if (isPending) {
+    return (
+      <div className="principal" aria-busy="true" aria-label="Cargando">
+        <div className="contenedor">
+          <Esqueleto alto={32} ancho={280} />
+          <Esqueleto alto={140} />
+        </div>
+      </div>
+    )
+  }
+  if (error || !usuario) return <Aviso tipo="error" titulo="No se pudo cargar tu sesión">{error?.message}</Aviso>
   if (usuario.rol !== rol) return <Navigate to={INICIO_POR_ROL[usuario.rol]} replace />
   if (usuario.rol === 'estudiante' && !usuario.nivelEducativo) return <ElegirNivel nombre={usuario.nombre} />
 

@@ -9,6 +9,7 @@ import {
   type Relation,
 } from 'typeorm';
 import { Dificultad, NivelEducativo } from '../../../common/enums/index.js';
+import { Usuario } from '../../auth/entities/usuario.entity.js';
 import { Tema } from './tema.entity.js';
 import { TipoError } from './tipo-error.entity.js';
 
@@ -72,6 +73,13 @@ export class Ejercicio {
   @ManyToMany(() => TipoError)
   @JoinTable({ name: 'ejercicio_errores_comunes' })
   erroresComunes: Relation<TipoError[]>;
+
+  /** CU22: creado por la IA para un estudiante. No forma parte del banco común. */
+  @Column({ type: 'boolean', default: false })
+  generadoPorIa: boolean;
+
+  @ManyToOne(() => Usuario, { nullable: true, onDelete: 'CASCADE' })
+  generadoPara: Relation<Usuario> | null;
 
   @CreateDateColumn()
   creadoEn: Date;

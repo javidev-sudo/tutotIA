@@ -1,12 +1,15 @@
+import { ArrowLeft, CircleCheck, FileSpreadsheet, Lightbulb, Target, Info, Users, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { Aviso, Boton, EstadoVacio } from '../../../shared/ui/componentes'
 import { Estado } from '../../../shared/ui/Estado'
 import { useAulas } from '../../auth/api'
-import { descargarCsvAula, useDificultadesAula, useResumenAula } from '../api'
+import { descargarReporteExcel, useDificultadesAula, useResumenAula } from '../api'
+import { CodigoAula } from '../componentes/CodigoAula'
 
 const NIVEL_AYUDA: Record<1 | 2 | 3, string> = { 1: 'Pista', 2: 'Pregunta orientadora', 3: 'Explicación' }
 
-const porcentaje = (parte: number, total: number) => (total ? `${Math.round((parte / total) * 100)}%` : '—')
+const porcentaje = (parte: number, total: number) => (total ? Math.round((parte / total) * 100) : 0)
 
 /** CU23–CU25: desempeño del aula, dificultades y exportación. */
 export function PaginaPanelAula() {
@@ -18,12 +21,16 @@ export function PaginaPanelAula() {
   const [errorExportar, setErrorExportar] = useState<string | null>(null)
 
   const aula = aulas?.find((a) => a.id === aulaId)
+  const filas = resumen.data ?? []
+  const totalIntentos = filas.reduce((s, f) => s + f.intentos, 0)
+  const totalCorrectos = filas.reduce((s, f) => s + f.correctos, 0)
+  const totalAyudas = filas.reduce((s, f) => s + f.ayudas, 0)
 
   async function exportar() {
     setExportando(true)
     setErrorExportar(null)
     try {
-      await descargarCsvAula(aulaId)
+      await descargarReporteExcel(aulaId, aula?.nombre ?? 'aula')
     } catch (e) {
       setErrorExportar((e as Error).message)
     } finally {
@@ -32,116 +39,171 @@ export function PaginaPanelAula() {
   }
 
   return (
-    <section className="panel">
+    <div className="contenedor">
       <Link to="/docente" className="volver">
-        ← Mis aulas
+        <ArrowLeft size={16} aria-hidden="true" /> Mis aulas
       </Link>
-      <div className="panel-cabecera">
-        <div>
+
+      <header className="encabezado">
+        <div className="encabezado__textos">
           <h1>{aula?.nombre ?? 'Aula'}</h1>
           {aula && (
-            <p className="subtitulo">
-              Código: <strong className="codigo-aula en-linea">{aula.codigo}</strong>
-            </p>
+            <div className="fila" style={{ gap: 8 }}>
+              <span className="texto-suave">Código:</span>
+              <CodigoAula codigo={aula.codigo} enLinea />
+            </div>
           )}
         </div>
-        <button onClick={exportar} disabled={exportando || !resumen.data?.length}>
-          {exportando ? 'Exportando…' : 'Exportar CSV'}
-        </button>
+        <Boton icono={FileSpreadsheet} cargando={exportando} disabled={!aula} onClick={exportar} title="Descarga un reporte en Excel con resumen, estudiantes, temas, errores y detalle de intentos">
+          Exportar Excel
+        </Boton>
+      </header>
+      {errorExportar && <Aviso tipo="error">{errorExportar}</Aviso>}
+
+      <div className="rejilla rejilla--estadisticas">
+        <Estadistica icono={Users} etiqueta="Estudiantes activos" valor={filas.length} />
+        <Estadistica icono={Target} etiqueta="Intentos" valor={totalIntentos} />
+        <Estadistica icono={CircleCheck} etiqueta="Aciertos" valor={`${porcentaje(totalCorrectos, totalIntentos)} %`} />
+        <Estadistica icono={Lightbulb} etiqueta="Ayudas pedidas" valor={totalAyudas} />
       </div>
-      {errorExportar && <p className="estado-error">{errorExportar}</p>}
 
       {/* CU23 */}
-      <section className="tarjeta">
-        <h2>Desempeño por estudiante</h2>
-        <Estado
-          cargando={resumen.isPending}
-          error={resumen.error}
-          vacio={resumen.data?.length === 0}
-        >
-          <div className="tabla-contenedor">
-            <table>
-              <thead>
-                <tr>
-                  <th>Estudiante</th>
-                  <th>Intentos</th>
-                  <th>Aciertos</th>
-                  <th>Resueltos</th>
-                  <th>Ayudas</th>
-                </tr>
-              </thead>
-              <tbody>
-                {resumen.data?.map((f) => (
-                  <tr key={f.estudianteId}>
-                    <td>{f.nombre}</td>
-                    <td>{f.intentos}</td>
-                    <td>
-                      {f.correctos} <span className="ayuda-campo">({porcentaje(f.correctos, f.intentos)})</span>
-                    </td>
-                    <td>{f.ejerciciosResueltos}</td>
-                    <td>{f.ayudas}</td>
+      <section className="tarjeta" aria-labelledby="titulo-desempeno">
+        <h2 id="titulo-desempeno" className="tarjeta__titulo">
+          Desempeño por estudiante
+        </h2>
+        <Estado cargando={resumen.isPending} error={resumen.error}>
+          {filas.length === 0 ? (
+            <EstadoVacio icono={Users} titulo="Aún no hay actividad">
+              <p className="texto-suave">Cuando tus estudiantes respondan ejercicios, aparecerán aquí.</p>
+            </EstadoVacio>
+          ) : (
+            <div className="tabla-contenedor">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Estudiante</th>
+                    <th scope="col" className="numero">Intentos</th>
+                    <th scope="col">Aciertos</th>
+                    <th scope="col" className="numero">Resueltos</th>
+                    <th scope="col" className="numero">Ayudas</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {filas.map((f) => {
+                    const pct = porcentaje(f.correctos, f.intentos)
+                    return (
+                      <tr key={f.estudianteId}>
+                        <th scope="row" style={{ textTransform: 'none', fontSize: 'var(--texto-sm)', color: 'var(--color-texto)', letterSpacing: 0 }}>
+                          {f.nombre}
+                        </th>
+                        <td className="numero">{f.intentos}</td>
+                        <td style={{ minWidth: 160 }}>
+                          <div className="fila" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                            <div className="progreso__pista" style={{ flex: 1 }} aria-hidden="true">
+                              <div className="progreso__relleno" style={{ width: `${pct}%` }} />
+                            </div>
+                            <span className="texto-suave">
+                              {f.correctos} ({pct} %)
+                            </span>
+                          </div>
+                        </td>
+                        <td className="numero">{f.ejerciciosResueltos}</td>
+                        <td className="numero">{f.ayudas}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Estado>
       </section>
 
       {/* CU24 */}
       <Estado cargando={dificultades.isPending} error={dificultades.error}>
         <div className="rejilla">
-          <section className="tarjeta">
-            <h2>Temas con más fallos</h2>
+          <section className="tarjeta" aria-labelledby="titulo-temas">
+            <h2 id="titulo-temas" className="tarjeta__titulo">
+              <Info size={18} aria-hidden="true" style={{ color: 'var(--color-error)' }} />
+              Temas con más fallos
+            </h2>
             {dificultades.data?.porTema.length ? (
               <ul className="lista-datos">
                 {dificultades.data.porTema.map((t) => (
                   <li key={t.tema}>
-                    <span>{t.tema}</span>
-                    <strong>
-                      {t.fallos}/{t.intentos} fallos
-                    </strong>
+                    <div className="lista-datos__fila">
+                      <span>{t.tema}</span>
+                      <strong>
+                        {t.fallos}/{t.intentos}
+                      </strong>
+                    </div>
+                    <div className="progreso__pista" aria-hidden="true">
+                      <div
+                        className="progreso__relleno"
+                        style={{ width: `${porcentaje(t.fallos, t.intentos)}%`, background: 'var(--color-error)' }}
+                      />
+                    </div>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p className="estado">Aún no hay intentos.</p>
+              <p className="texto-suave">Aún no hay intentos.</p>
             )}
           </section>
 
-          <section className="tarjeta">
-            <h2>Errores frecuentes</h2>
-            {dificultades.data?.porTipoError.length ? (
-              <ul className="lista-datos">
-                {dificultades.data.porTipoError.map((e) => (
-                  <li key={e.tipoError}>
-                    <span>{e.tipoError}</span>
-                    <strong>{e.cantidad}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="estado">Sin errores clasificados todavía.</p>
-            )}
-          </section>
-
-          <section className="tarjeta">
-            <h2>Ayudas usadas</h2>
-            {dificultades.data?.porNivelAyuda.length ? (
-              <ul className="lista-datos">
-                {dificultades.data.porNivelAyuda.map((a) => (
-                  <li key={a.nivel}>
-                    <span>{NIVEL_AYUDA[a.nivel]}</span>
-                    <strong>{a.cantidad}</strong>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="estado">Nadie pidió ayuda todavía.</p>
-            )}
-          </section>
+          <ListaConteo
+            titulo="Errores frecuentes"
+            vacio="Sin errores clasificados todavía."
+            filas={dificultades.data?.porTipoError.map((e) => ({ clave: e.tipoError, cantidad: e.cantidad })) ?? []}
+          />
+          <ListaConteo
+            titulo="Ayudas usadas"
+            vacio="Nadie pidió ayuda todavía."
+            filas={dificultades.data?.porNivelAyuda.map((a) => ({ clave: NIVEL_AYUDA[a.nivel], cantidad: a.cantidad })) ?? []}
+          />
         </div>
       </Estado>
+    </div>
+  )
+}
+
+function Estadistica({ icono: Icono, etiqueta, valor }: { icono: LucideIcon; etiqueta: string; valor: number | string }) {
+  return (
+    <div className="tarjeta tarjeta--compacta estadistica">
+      <span className="estadistica__etiqueta">
+        <Icono size={16} aria-hidden="true" /> {etiqueta}
+      </span>
+      <span className="estadistica__valor">{valor}</span>
+    </div>
+  )
+}
+
+function ListaConteo({ titulo, vacio, filas }: { titulo: string; vacio: string; filas: { clave: string; cantidad: number }[] }) {
+  const maximo = Math.max(1, ...filas.map((f) => f.cantidad))
+  return (
+    <section className="tarjeta">
+      <h2 className="tarjeta__titulo">{titulo}</h2>
+      {filas.length ? (
+        <ul className="lista-datos">
+          {filas.map((f) => (
+            <li key={f.clave}>
+              <div className="lista-datos__fila">
+                <span>{f.clave}</span>
+                <strong>{f.cantidad}</strong>
+              </div>
+              <div className="progreso__pista" aria-hidden="true">
+                <div
+                  className="progreso__relleno"
+                  style={{ width: `${(f.cantidad / maximo) * 100}%`, background: 'var(--color-identidad)' }}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="texto-suave">{vacio}</p>
+      )}
     </section>
   )
 }

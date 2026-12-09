@@ -127,6 +127,14 @@ export class AuthService {
     return aula;
   }
 
+  /** CU25: estudiantes del aula, incluidos los que aún no respondieron (para el reporte). */
+  estudiantesDeAula(aulaId: number): Promise<Usuario[]> {
+    return this.usuarios.find({
+      where: { aula: { id: aulaId }, rol: Rol.ESTUDIANTE },
+      order: { nombre: 'ASC' },
+    });
+  }
+
   // ---------- CU4: validación de sesión (SesionGuard) ----------
 
   async validarToken(token: string): Promise<UsuarioSesion | null> {

@@ -25,5 +25,7 @@ export interface Ejercicio {
   dificultad: Dificultad
   nivelEducativo: NivelEducativo
   tipoRespuesta: TipoRespuesta
+  /** CU22: creado por la IA para este estudiante. */
+  generadoPorIa: boolean
   tema: Tema
 }

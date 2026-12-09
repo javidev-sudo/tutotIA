@@ -1,9 +1,12 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AuthService } from '../auth/auth.service.js';
 import { Intento } from '../practica/entities/intento.entity.js';
 import { AyudaSolicitada } from '../tutor/entities/ayuda-solicitada.entity.js';
+import { construirReporteExcel } from './reporte/reporte-excel.js';
 
 export interface FilaResumenEstudiante {
   estudianteId: number;
@@ -57,6 +60,62 @@ export class DocenteService {
     return intentos
       .map((fila) => ({ ...fila, ayudas: ayudasPorEstudiante.get(fila.estudianteId) ?? 0 }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
+  }
+
+  /** CU25: reporte formal del aula en Excel (.xlsx). */
+  async reporteExcel(docenteId: number, aulaId: number): Promise<{ archivo: Buffer; nombre: string }> {
+    const aula = await this.auth.obtenerAulaDelDocente(docenteId, aulaId);
+    const filtroAula = { estudiante: { aula: { id: aulaId } } };
+    const [docente, estudiantes, intentos, ayudas] = await Promise.all([
+      this.auth.perfil(docenteId),
+      this.auth.estudiantesDeAula(aulaId),
+      this.intentos.find({
+        where: filtroAula,
+        relations: { estudiante: true, ejercicio: { tema: { materia: true } }, tipoError: true },
+        order: { creadoEn: 'ASC', id: 'ASC' },
+      }),
+      this.ayudas.find({ where: filtroAula, relations: { estudiante: true } }),
+    ]);
+
+    const generado = new Date();
+    const logo = cargarLogo();
+    const archivo = await construirReporteExcel({
+      aula: { nombre: aula.nombre, codigo: aula.codigo },
+      docente: docente.nombre,
+      generado,
+      estudiantes: estudiantes.map((e) => ({
+        id: e.id,
+        nombre: e.nombre,
+        nivelEducativo: e.nivelEducativo,
+        ingreso: e.creadoEn,
+      })),
+      intentos: intentos.map((i) => ({
+        fecha: i.creadoEn,
+        estudianteId: i.estudiante.id,
+        materia: i.ejercicio.tema.materia.nombre,
+        tema: i.ejercicio.tema.nombre,
+        dificultad: i.ejercicio.dificultad,
+        ejercicioId: i.ejercicio.id,
+        enunciado: i.ejercicio.enunciado,
+        generadoPorIa: i.ejercicio.generadoPorIa,
+        respuesta: i.respuesta,
+        correcto: i.correcto,
+        tipoError: i.tipoError?.nombre ?? null,
+        nivelAyuda: i.nivelAyudaUsado,
+        duracionSeg: i.duracionSeg,
+      })),
+      ayudas: ayudas.map((a) => ({ estudianteId: a.estudiante.id, nivel: a.nivel })),
+      ...(logo ? { logo } : {}),
+    });
+
+    const fecha = generado.toLocaleDateString('sv-SE'); // AAAA-MM-DD
+    const slug = aula.nombre
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    return { archivo, nombre: `reporte-${slug || 'aula'}-${fecha}.xlsx` };
   }
 
   /** CU24: temas con más fallos y ayudas por nivel en el aula. */
@@ -115,4 +174,14 @@ function csv(valor: string): string {
   // Evita inyección de fórmulas en Excel y escapa comillas.
   const seguro = /^[=+\-@]/.test(valor) ? `'${valor}` : valor;
   return `"${seguro.replace(/"/g, '""')}"`;
+}
+
+/** Logotipo para el reporte (backend/logo/mascota.png). Se lee una vez; si falta, el reporte sale sin logo. */
+let logoEnCache: Buffer | null | undefined;
+function cargarLogo(): Buffer | null {
+  if (logoEnCache === undefined) {
+    const ruta = resolve(process.cwd(), 'logo', 'mascota.png');
+    logoEnCache = existsSync(ruta) ? readFileSync(ruta) : null;
+  }
+  return logoEnCache;
 }

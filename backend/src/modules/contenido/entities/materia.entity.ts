@@ -12,7 +12,7 @@ export class Materia {
   @PrimaryGeneratedColumn()
   id: number;
 
-  /** Identificador legible: 'matematica', 'fisica', 'programacion'. */
+  /** Identificador legible: 'matematica', 'fisica', 'programacion', 'logica' (Razonamiento). */
   @Column({ type: 'varchar', length: 50, unique: true })
   slug: string;
 

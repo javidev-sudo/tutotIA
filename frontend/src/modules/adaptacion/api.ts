@@ -19,7 +19,7 @@ export function usePerfil() {
   })
 }
 
-/** CU21: consulta puntual del siguiente ejercicio (para el botón "Siguiente ejercicio"). */
-export function obtenerSiguienteEjercicio(materia: string) {
-  return api.get<SiguienteEjercicio>('/adaptacion/siguiente', { materia })
+/** CU22: ejercicio nuevo creado por la IA (o uno del banco si no se logra). Tarda unos segundos. */
+export function crearEjercicioPersonalizado(materia: string) {
+  return api.post<SiguienteEjercicio>('/adaptacion/personalizado', { materia })
 }

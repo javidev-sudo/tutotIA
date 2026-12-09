@@ -1,9 +1,11 @@
+import { GraduationCap, School } from 'lucide-react'
 import type { NivelEducativo } from '../../../shared/tipos'
+import { Aviso } from '../../../shared/ui/componentes'
 import { useActualizarNivel } from '../api'
 
-const NIVELES: { valor: NivelEducativo; etiqueta: string; detalle: string }[] = [
-  { valor: 'secundaria', etiqueta: 'Secundaria', detalle: 'Colegio' },
-  { valor: 'universidad', etiqueta: 'Universidad', detalle: 'Primeros semestres' },
+const NIVELES: { valor: NivelEducativo; etiqueta: string; detalle: string; Icono: typeof School }[] = [
+  { valor: 'secundaria', etiqueta: 'Secundaria', detalle: 'Colegio', Icono: School },
+  { valor: 'universidad', etiqueta: 'Universidad', detalle: 'Primeros semestres', Icono: GraduationCap },
 ]
 
 /** CU3: el estudiante elige su nivel educativo la primera vez que ingresa. */
@@ -11,23 +13,29 @@ export function ElegirNivel({ nombre }: { nombre: string }) {
   const actualizar = useActualizarNivel()
 
   return (
-    <section className="ingreso">
-      <h1>¡Hola, {nombre}!</h1>
-      <p className="subtitulo">¿En qué nivel estudias?</p>
-      <div className="rejilla">
-        {NIVELES.map((n) => (
+    <div className="contenedor contenedor--angosto">
+      <div className="encabezado__textos">
+        <h1>¡Hola, {nombre}! 👋</h1>
+        <p className="encabezado__sub">¿En qué nivel estudias? Así ajustamos los ejercicios para ti.</p>
+      </div>
+      <div className="opciones-nivel">
+        {NIVELES.map(({ valor, etiqueta, detalle, Icono }) => (
           <button
-            key={n.valor}
-            className="tarjeta opcion"
+            key={valor}
+            type="button"
+            className="opcion-nivel"
             disabled={actualizar.isPending}
-            onClick={() => actualizar.mutate(n.valor)}
+            onClick={() => actualizar.mutate(valor)}
           >
-            <strong>{n.etiqueta}</strong>
-            <span>{n.detalle}</span>
+            <span className="icono-materia" aria-hidden="true" style={{ color: 'var(--color-identidad)' }}>
+              <Icono size={26} />
+            </span>
+            <strong>{etiqueta}</strong>
+            <span>{detalle}</span>
           </button>
         ))}
       </div>
-      {actualizar.error && <p className="estado-error">{actualizar.error.message}</p>}
-    </section>
+      {actualizar.error && <Aviso tipo="error">{actualizar.error.message}</Aviso>}
+    </div>
   )
 }
